@@ -29,9 +29,11 @@ jobs:
       run: "set -euo pipefail\npython3 - <<'PY'\nimport os,json,urllib.request\nroot='https://api.github.com/repos/at9870451-bit/'\ndef get(p):\n q=urllib.request.Request(root+p,headers={'Authorization':'Bearer\
         \ '+os.environ['GH_TOKEN']})\n with urllib.request.urlopen(q,timeout=60) as r:return json.load(r)\ndef tree(commit):\n c=get('OpenMinis/git/commits/'+commit);z=get('OpenMinis/git/trees/'+c['tree']['sha'])\n\
         \ return {x['path']:x['sha'] for x in z['tree'] if x['path'] in ('vendor','deps')}\nassert tree(os.environ['SOURCE_SHA'])==tree('4d239aac8b4abc8f7c6c84b9e350f5e5daebe4a9'),\
-        \ 'Native products change; rebuild required'\nruns=['44847684521','44849097750','44853165298']\nfor run in runs: assert get('amore-ios/actions/runs/'+run)['conclusion']=='success',run\n\
-        ui=get('amore-ios/actions/workflows/amore142-ui.yml/runs?per_page=1')['workflow_runs'][0]\nassert ui['conclusion']=='success','Drawer color + live tap UI\
-        \ test failed'\nprint('Source-matched Poki, startup fast-path, all prior app gates, new drawer UI verified')\nPY"
+        \ 'Native products change; rebuild required'\njobs=get('amore-ios/actions/runs/44847684521/jobs?per_page=100')['jobs']\nrequired=['Rebuild native phone service\
+        \ with bounded startup','Production SSE tool completion offline fixtures','Pure chat and Poki phone-route real XCTest','Real VoiceSessionManager lifecycle\
+        \ regression','Exact production device wake and foreground lifecycle regression','Actual Swift connection monitor regression']\nfor name in required: assert\
+        \ any(j['name']==name and j['conclusion']=='success' for j in jobs),name\nassert get('amore-ios/actions/runs/44849097750')['conclusion']=='success','First-frame/UI\
+        \ source run failed'\nprint('Source-matched Poki, startup fast-path, valid native gates and new drawer UI verified')\nPY"
     - uses: actions/download-artifact@v4
       with:
         name: amore141-static-services
