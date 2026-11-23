@@ -1,0 +1,34 @@
+name: Amore1.42 drawer matches chat background
+'on':
+  workflow_dispatch:
+    inputs:
+      source_sha: {required: true, type: string}
+permissions: {contents: read}
+jobs:
+  ui:
+    name: Actual light/dark drawer background and original interactions
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: at9870451-bit/OpenMinis, ref: '${{ inputs.source_sha }}'}
+      - name: Assert chat canvas tokens and run original host UI
+        env:
+          AMORE134_TEST_LOG: ${{ github.workspace }}/amore142-ui.log
+          AMORE134_SNAPSHOTS: ${{ github.workspace }}/amore142-ui-snapshots
+          AMORE_TEST_ONLY: |
+            Amore134Tests/Amore135GlassSidebarTests
+            Amore134NavigationUITests/Amore135HeaderUITests
+        run: |
+          python3 scripts/test-amore138-drawer-glass-source.py
+          bash scripts/test-amore138-components.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: amore142-drawer-tests
+          path: |
+            amore142-ui.log
+            amore142-ui-snapshots
+          if-no-files-found: warn
