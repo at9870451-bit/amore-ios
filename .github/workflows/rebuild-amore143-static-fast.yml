@@ -22,8 +22,12 @@ jobs:
       with:
         repository: at9870451-bit/OpenMinis
         ref: ${{ inputs.source_sha }}
-    - name: Install build tools without brew auto-update
-      run: brew install xcodegen ripgrep && rustup default stable && rustc --version && cargo --version
+    - name: Check preinstalled build tools
+      run: 'set -euxo pipefail
+
+        for c in xcodegen xcodebuild xcrun rustup cargo rg python3; do command -v "$c"; "$c" --version 2>/dev/null | head -1 || true; done
+
+        rustup target list --installed'
     - uses: actions/cache/restore@v4
       with:
         path: '~/.cargo/registry
