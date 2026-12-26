@@ -1,0 +1,80 @@
+name: Rebuild Amore1.43 native phone service fast
+'on':
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Source SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  device:
+    name: Rebuild AmoreDeviceKit static services
+    runs-on: macos-15-intel
+    timeout-minutes: 80
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        repository: at9870451-bit/OpenMinis
+        ref: ${{ inputs.source_sha }}
+    - name: Install build tools without brew auto-update
+      run: brew install xcodegen ripgrep && rustup default stable && rustc --version && cargo --version
+    - uses: actions/cache/restore@v4
+      with:
+        path: '~/.cargo/registry
+
+          ~/.cargo/git
+
+          vendor/poki/native/launcher/target
+
+          build-device-kit'
+        key: amore-fusion-v4-${{ runner.arch }}-${{ inputs.source_sha }}
+        restore-keys: 'amore-fusion-v4-${{ runner.arch }}-
+
+          amore-fusion-v3-${{ runner.arch }}-
+
+          amore-fusion-v2-${{ runner.arch }}-
+
+          amore-fusion-v1-${{ runner.arch }}-
+
+          '
+    - name: Compile statically linked device services
+      run: 'set -euo pipefail
+
+        rm -rf build-device-kit deps/AmoreDeviceKit vendor/poki/native/launcher/target
+
+        bash scripts/build-amore-device-kit.sh
+
+        printf "%s\n" "${{ inputs.source_sha }}" > deps/AmoreDeviceKit/source-sha.txt'
+    - uses: actions/upload-artifact@v4
+      with:
+        name: amore143-static-services
+        path: deps/AmoreDeviceKit
+        if-no-files-found: error
+        retention-days: 2
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: fusion-device-diagnostics-143
+        path: 'device-*.log
+
+          device-*.txt
+
+          deps/AmoreDeviceKit/static-link-inputs.json'
+        if-no-files-found: warn
+    - uses: actions/cache/save@v4
+      if: always()
+      with:
+        path: '~/.cargo/registry
+
+          ~/.cargo/git
+
+          vendor/poki/native/launcher/target
+
+          build-device-kit'
+        key: amore-fusion-v4-${{ runner.arch }}-${{ inputs.source_sha }}
