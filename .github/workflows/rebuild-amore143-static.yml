@@ -1,0 +1,114 @@
+name: Rebuild Amore1.43 native phone service
+'on':
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Source SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  device:
+    name: Rebuild native phone service for Amore1.43
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        repository: at9870451-bit/OpenMinis
+        ref: ${{ inputs.source_sha }}
+    - name: Tools and source checks
+      run: 'brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+
+        brew list ripgrep >/dev/null 2>&1 || brew install ripgrep
+
+        rustup update stable --no-self-update
+
+        rustup default stable
+
+        python3 scripts/amore-fusion-static-acceptance.py
+
+
+        python3 scripts/test-amore140-policy.py
+
+        python3 scripts/test-amore-app-capsules.py
+
+
+        python3 scripts/test-amore141-firstframe.py
+
+        '
+    - uses: actions/cache/restore@v4
+      with:
+        path: '~/.cargo/registry
+
+          ~/.cargo/git
+
+          vendor/poki/native/launcher/target
+
+          build-device-kit
+
+          '
+        key: amore-fusion-v4-${{ runner.arch }}-${{ inputs.source_sha }}
+        restore-keys: 'amore-fusion-v4-${{ runner.arch }}-
+
+          amore-fusion-v3-${{ runner.arch }}-
+
+          amore-fusion-v2-${{ runner.arch }}-
+
+          amore-fusion-v1-${{ runner.arch }}-
+
+          poki132-retry-xc26.3-${{ runner.arch }}-
+
+          '
+    - name: Native mock handshake EOF protocol timeout regressions
+      run: 'set -euo pipefail
+
+        bash vendor/poki/native/launcher/fetch-idevice.sh
+
+        set -o pipefail
+
+        cargo test --locked --manifest-path vendor/poki/native/launcher/Cargo.toml --lib -- --test-threads=1 2>&1 | tee device-connection-tests.log'
+    - name: Compile statically linked device services
+      run: 'set -euo pipefail
+
+        rm -rf build-device-kit deps/AmoreDeviceKit vendor/poki/native/launcher/target
+
+        bash scripts/build-amore-device-kit.sh
+
+        printf "%s\n" "${{ inputs.source_sha }}" > deps/AmoreDeviceKit/source-sha.txt
+
+        '
+    - uses: actions/upload-artifact@v4
+      with:
+        name: amore141-static-services
+        path: deps/AmoreDeviceKit
+        if-no-files-found: error
+        retention-days: 7
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: fusion-device-diagnostics
+        path: 'device-*.log
+
+          device-*.txt
+
+          deps/AmoreDeviceKit/static-link-inputs.json
+
+          '
+        if-no-files-found: warn
+    - uses: actions/cache/save@v4
+      if: always()
+      with:
+        path: '~/.cargo/registry
+
+          ~/.cargo/git
+
+          vendor/poki/native/launcher/target
+
+          build-device-kit
+
+          '
+        key: amore-fusion-v4-${{ runner.arch }}-${{ inputs.source_sha }}
