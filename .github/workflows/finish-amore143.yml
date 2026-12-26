@@ -36,10 +36,10 @@ jobs:
         \ source run failed'\nprint('Native static source and prior verified gates matched for 1.43')\nPY"
     - uses: actions/download-artifact@v4
       with:
-        name: amore141-static-services
+        name: amore143-static-services
         path: deps/AmoreDeviceKit
         repository: at9870451-bit/amore-ios
-        run-id: 44847684521
+        run-id: 51992554291
         github-token: ${{ github.token }}
     - uses: actions/setup-go@v5
       with:
