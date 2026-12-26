@@ -22,12 +22,22 @@ jobs:
       with:
         repository: at9870451-bit/OpenMinis
         ref: ${{ inputs.source_sha }}
-    - name: Check preinstalled build tools
+    - name: Install prebuilt XcodeGen and check tools
       run: 'set -euxo pipefail
 
-        for c in xcodegen xcodebuild xcrun rustup cargo rg python3; do command -v "$c"; "$c" --version 2>/dev/null | head -1 || true; done
+        curl -fL --retry 5 https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o /tmp/xcodegen.zip
 
-        rustup target list --installed'
+        rm -rf /tmp/xcodegen && mkdir -p /tmp/xcodegen && unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen
+
+        sudo bash /tmp/xcodegen/xcodegen/install.sh /usr/local
+
+        for c in xcodegen xcodebuild xcrun rustup cargo rg python3; do command -v "$c"; done
+
+        xcodegen --version
+
+        rustc --version
+
+        cargo --version'
     - uses: actions/cache/restore@v4
       with:
         path: '~/.cargo/registry
